@@ -315,6 +315,19 @@ void add_file_to_filelist_recursively(char *origpath, unsigned char level)
 
 					newfile = estrjoin("", path, "/", de[cnt]->d_name, NULL);
 
+#ifdef _DIRENT_HAVE_D_TYPE
+					/* The directory entry already says this is a regular
+					 * file (and scandir() filtered by extension), so skip
+					 * the stat(2) below: on NFS/sshfs that is one network
+					 * round trip per file, i.e. hours for a few hundred
+					 * thousand images. Symlinks and DT_UNKNOWN still take
+					 * the stat path. */
+					if (de[cnt]->d_type == DT_REG
+							&& (opt.all_files || has_image_ext(newfile))) {
+						D(("Adding regular file %s to filelist\n", newfile));
+						filelist = gib_list_add_front(filelist, feh_file_new(newfile));
+					} else
+#endif
 					/* This ensures we go down one level even if not fully recursive
 					   - this way "feh some_dir" expands to some_dir's contents */
 					if (opt.recursive)
