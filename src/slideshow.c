@@ -672,38 +672,76 @@ void feh_filelist_image_remove(winwidget winwid, char do_delete)
 	}
 }
 
+/* true if directories a and b (either may be "" for the cwd) are the same */
+static int same_directory(const char *a, const char *b)
+{
+	char ra[PATH_MAX], rb[PATH_MAX];
+
+	if (!realpath(*a ? a : ".", ra) || !realpath(*b ? b : ".", rb))
+		return 0;
+	return strcmp(ra, rb) == 0;
+}
+
 void slideshow_save_image(winwidget win)
 {
 	char *tmpname;
+	char *name;
 	Imlib_Load_Error err;
 	char *base_dir = "";
+	const char *home;
 	if (opt.output_dir) {
 		base_dir = estrjoin("", opt.output_dir, "/", NULL);
 	}
 
 	if (win->file) {
-		tmpname = feh_unique_filename(base_dir, FEH_FILE(win->file->data)->name);
+		name = estrdup(FEH_FILE(win->file->data)->name);
 	} else if (mode) {
-		char *tmp;
-		tmp = estrjoin(".", mode, "png", NULL);
-		tmpname = feh_unique_filename(base_dir, tmp);
-		free(tmp);
+		name = estrjoin(".", mode, "png", NULL);
 	} else {
-		tmpname = feh_unique_filename(base_dir, "noname.png");
+		name = estrdup("noname.png");
 	}
-
-	if (opt.output_dir) {
-		free(base_dir);
-	}
+	tmpname = feh_unique_filename(base_dir, name);
 
 	if (opt.verbose)
 		fprintf(stderr, "saving image to filename '%s'\n", tmpname);
 
 	gib_imlib_save_image_with_error_return(win->im, tmpname, &err);
 
-	if (err)
-		feh_print_load_error(tmpname, win, err, LOAD_ERROR_IMLIB);
+	if (err) {
+		/* The target directory is not writable (read-only mount,
+		 * permissions, ...): don't lose the image, fall back to the
+		 * user's home directory, unless that is where we just tried. */
+		home = getenv("HOME");
+		if (home && *home && !same_directory(base_dir, home)) {
+			Imlib_Load_Error err2;
+			char *home_dir = estrjoin("", home, "/", NULL);
+			char *fallback = feh_unique_filename(home_dir, name);
 
+			/* remove any partial file the failed attempt left behind
+			 * (feh_unique_filename guarantees it did not exist before) */
+			unlink(tmpname);
+			feh_print_load_error(tmpname, win, err, LOAD_ERROR_IMLIB);
+			fprintf(stderr, PACKAGE ": could not save to '%s', trying '%s'\n",
+				tmpname, fallback);
+
+			gib_imlib_save_image_with_error_return(win->im, fallback, &err2);
+			if (err2) {
+				unlink(fallback);
+				feh_print_load_error(fallback, win, err2, LOAD_ERROR_IMLIB);
+			} else {
+				fprintf(stderr, PACKAGE ": saved image to '%s'\n", fallback);
+			}
+			free(fallback);
+			free(home_dir);
+		} else {
+			feh_print_load_error(tmpname, win, err, LOAD_ERROR_IMLIB);
+		}
+	}
+
+	if (opt.output_dir) {
+		free(base_dir);
+	}
+	free(name);
 	free(tmpname);
 	return;
 }
