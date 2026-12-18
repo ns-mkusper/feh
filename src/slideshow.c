@@ -672,16 +672,6 @@ void feh_filelist_image_remove(winwidget winwid, char do_delete)
 	}
 }
 
-/* true if directories a and b (either may be "" for the cwd) are the same */
-static int same_directory(const char *a, const char *b)
-{
-	char ra[PATH_MAX], rb[PATH_MAX];
-
-	if (!realpath(*a ? a : ".", ra) || !realpath(*b ? b : ".", rb))
-		return 0;
-	return strcmp(ra, rb) == 0;
-}
-
 void slideshow_save_image(winwidget win)
 {
 	char *tmpname;
@@ -712,7 +702,7 @@ void slideshow_save_image(winwidget win)
 		 * permissions, ...): don't lose the image, fall back to the
 		 * user's home directory, unless that is where we just tried. */
 		home = getenv("HOME");
-		if (home && *home && !same_directory(base_dir, home)) {
+		if (home && *home && !feh_same_directory(base_dir, home)) {
 			Imlib_Load_Error err2;
 			char *home_dir = estrjoin("", home, "/", NULL);
 			char *fallback = feh_unique_filename(home_dir, name);

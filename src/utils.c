@@ -227,3 +227,13 @@ char *shell_escape(char *input)
 
 	return ret;
 }
+
+/* true if directories a and b (either may be "" for the cwd) are the same */
+int feh_same_directory(const char *a, const char *b)
+{
+	char ra[PATH_MAX], rb[PATH_MAX];
+
+	if (!realpath(*a ? a : ".", ra) || !realpath(*b ? b : ".", rb))
+		return 0;
+	return strcmp(ra, rb) == 0;
+}

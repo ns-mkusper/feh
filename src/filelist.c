@@ -752,14 +752,30 @@ void feh_save_filelist(void)
 
 	tmpname = feh_unique_filename(base_dir, "filelist");
 
-	if (opt.output_dir) {
-		free(base_dir);
-	}
-
 	if (opt.verbose)
 		fprintf(stderr, "saving filelist to filename '%s'\n", tmpname);
 
-	feh_write_filelist(filelist, tmpname);
+	if (!feh_write_filelist(filelist, tmpname)) {
+		/* The target directory is not writable (read-only mount,
+		 * permissions, ...): don't lose the list, fall back to the
+		 * user's home directory, unless that is where we just tried. */
+		const char *home = getenv("HOME");
+		if (filelist && home && *home && !feh_same_directory(base_dir, home)) {
+			char *home_dir = estrjoin("", home, "/", NULL);
+			char *fallback = feh_unique_filename(home_dir, "filelist");
+
+			fprintf(stderr, PACKAGE ": could not save to '%s', trying '%s'\n",
+				tmpname, fallback);
+			if (feh_write_filelist(filelist, fallback))
+				fprintf(stderr, PACKAGE ": saved filelist to '%s'\n", fallback);
+			free(fallback);
+			free(home_dir);
+		}
+	}
+
+	if (opt.output_dir) {
+		free(base_dir);
+	}
 	free(tmpname);
 	return;
 }

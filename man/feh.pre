@@ -740,8 +740,8 @@ when using
 .Cm \-\-keep\-http
 or the save_image or save_filelist command.
 By default, files are saved in the current working directory.
-If saving an image fails (for example because the directory is read-only),
-feh retries once in the user's home directory.
+If saving an image or filelist fails (for example because the directory is
+read-only), feh retries once in the user's home directory.
 .
 .It Cm \-p , \-\-preload
 .
@@ -1717,6 +1717,8 @@ Save the current filelist as
 It is saved in the directory specified by
 .Cm \-\-output\-dir ,
 if set, and in the current working directory otherwise.
+If that directory is not writable, the filelist is saved in the user's home
+directory instead.
 .
 .It m Bq toggle_menu
 .
