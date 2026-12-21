@@ -390,6 +390,25 @@ void slideshow_change_image(winwidget winwid, int change, int render)
 	return;
 }
 
+/*
+ * Jump to the image at a 0-based filelist index. We start one before it and
+ * step forward, so an unloadable target moves on like every other jump.
+ */
+void slideshow_jump_to(winwidget winwid, unsigned int index)
+{
+	if (index >= (unsigned int) filelist_len) {
+		im_weprintf(winwid, "No image %u, the last one is %d", index + 1, filelist_len);
+		winwidget_render_image(winwid, 0, 0);
+		return;
+	}
+	if (index == 0) {
+		slideshow_change_image(winwid, SLIDE_FIRST, 1);
+		return;
+	}
+	current_file = feh_list_jump(filelist, filelist, FORWARD, index - 1);
+	slideshow_change_image(winwid, SLIDE_NEXT, 1);
+}
+
 void slideshow_pause_toggle(winwidget w)
 {
 	if (!opt.paused) {

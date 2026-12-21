@@ -99,6 +99,10 @@ struct __winwidget {
 
 	unsigned char caption_entry;
 
+	/* jump to index mode (j): digits typed so far */
+	unsigned char jump_entry;
+	char jump_buf[12];
+
 	/* image offset from window top left */
 	int im_x;
 	int im_y;

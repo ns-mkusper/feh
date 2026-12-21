@@ -66,6 +66,8 @@ static winwidget winwidget_allocate(void)
 	ret->type = WIN_TYPE_UNSET;
 	ret->visible = 0;
 	ret->caption_entry = 0;
+	ret->jump_entry = 0;
+	ret->jump_buf[0] = '\0';
 	ret->force_aliasing = opt.force_aliasing;
 
 	/* Zoom stuff */
@@ -604,6 +606,8 @@ void winwidget_render_image(winwidget winwid, int resize, int force_alias)
 #endif
 		if (winwid->errstr)
 			feh_draw_errstr(winwid);
+		if (winwid->jump_entry)
+			feh_draw_jump_entry(winwid);
 		if (winwid->file != NULL) {
 			if (opt.title && winwid->type != WIN_TYPE_THUMBNAIL_VIEWER) {
 				char *tmp = feh_printf(opt.title, FEH_FILE(winwid->file->data), winwid, 0);

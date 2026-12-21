@@ -298,6 +298,7 @@ enum key_action {
 	EVENT_prev_dir,
 	EVENT_next_dir,
 	EVENT_jump_random,
+	EVENT_jump_index,
 	EVENT_quit,
 	EVENT_close,
 	EVENT_remove,

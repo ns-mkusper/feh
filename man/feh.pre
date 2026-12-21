@@ -1771,13 +1771,21 @@ In scale-down and fixed-geometry mode, this also updates the window size limits.
 .
 Close current window
 .
-.It z Bq jump_random
+.It j Bq jump_index
+.
+Jump to an image by its position in the current filelist.
+Type the number (it is shown on screen), then press Enter to jump or Escape
+to cancel.
+Backspace deletes the last digit.
+.
+.It Z Bq jump_random
 .
 Jump to a random position in the current filelist
 .
-.It Z Bq toggle_auto_zoom
+.It Bq toggle_auto_zoom
 .
 Toggle auto-zoom.
+Not bound to a key by default; use the menu or a keys file.
 .
 .It \&[, \&] Bq prev_dir, next_dir
 .

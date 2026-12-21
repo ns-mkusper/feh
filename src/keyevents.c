@@ -161,7 +161,8 @@ void init_keyevents(void) {
 	feh_set_kb("jump_fwd_far" , ShiftMask, XK_Page_Down, ShiftMask, XK_KP_Page_Down, 0, 0);
 	feh_set_kb("prev_dir"  , 0, XK_bracketleft, 0, 0           , 0, 0);
 	feh_set_kb("next_dir"  , 0, XK_bracketright, 0, 0          , 0, 0);
-	feh_set_kb("jump_random" ,0, XK_z         , 0, 0            , 0, 0);
+	feh_set_kb("jump_random" ,0, XK_Z         , 0, 0            , 0, 0);
+	feh_set_kb("jump_index" , 0, XK_j         , 0, 0            , 0, 0);
 	feh_set_kb("quit"      , 0, XK_Escape    , 0, XK_q         , 0, 0);
 	feh_set_kb("close"     , 0, XK_x         , 0, 0            , 0, 0);
 	feh_set_kb("remove"    , 0, XK_Delete    , 0, 0            , 0, 0);
@@ -187,7 +188,7 @@ void init_keyevents(void) {
 	feh_set_kb("render"    , 0, XK_KP_Begin  , 0, XK_R         , 0, 0);
 	feh_set_kb("toggle_actions" , 0, XK_a, 0, 0, 0, 0);
 	feh_set_kb("toggle_aliasing" , 0, XK_A, 0, 0, 0, 0);
-	feh_set_kb("toggle_auto_zoom" , 0, XK_Z, 0, 0, 0, 0);
+	feh_set_kb("toggle_auto_zoom" , 0, 0, 0, 0, 0, 0);
 #ifdef HAVE_LIBEXIF
 	feh_set_kb("toggle_exif" , 0, XK_e, 0, 0, 0, 0);
 #endif
@@ -381,7 +382,7 @@ void feh_event_handle_keypress(XEvent * ev)
 	winwid = winwidget_get_from_window(ev->xkey.window);
 
 	/* nuke dupe events, unless we're typing text */
-	if (winwid && !winwid->caption_entry) {
+	if (winwid && !winwid->caption_entry && !winwid->jump_entry) {
 		while (XCheckTypedWindowEvent(disp, ev->xkey.window, KeyPress, ev));
 	}
 
@@ -501,6 +502,41 @@ void feh_event_handle_generic(winwidget winwid, unsigned int state, KeySym keysy
 				ESTRAPPEND_CHAR(FEH_FILE(winwid->file->data)->caption, keysym);
 			}
 			winwidget_render_image_cached(winwid);
+			break;
+		}
+		return;
+	}
+
+	/* jump to index mode: digits build a 1-based filelist position */
+	if (winwid->jump_entry && (keysym != NoSymbol)) {
+		size_t len = strlen(winwid->jump_buf);
+
+		switch (keysym) {
+		case XK_Return:
+		case XK_KP_Enter:
+			winwid->jump_entry = 0;
+			if (len && atoi(winwid->jump_buf) > 0)
+				slideshow_jump_to(winwid, atoi(winwid->jump_buf) - 1);
+			else
+				winwidget_render_image(winwid, 0, 0);
+			break;
+		case XK_Escape:
+			winwid->jump_entry = 0;
+			winwidget_render_image(winwid, 0, 0);
+			break;
+		case XK_BackSpace:
+			if (len)
+				winwid->jump_buf[len - 1] = '\0';
+			winwidget_render_image(winwid, 0, 0);
+			break;
+		default:
+			if (keysym >= XK_KP_0 && keysym <= XK_KP_9)
+				keysym = XK_0 + (keysym - XK_KP_0);
+			if (keysym >= XK_0 && keysym <= XK_9 && len < sizeof(winwid->jump_buf) - 1) {
+				winwid->jump_buf[len] = (char) keysym;
+				winwid->jump_buf[len + 1] = '\0';
+				winwidget_render_image(winwid, 0, 0);
+			}
 			break;
 		}
 		return;
@@ -729,6 +765,13 @@ void feh_event_handle_generic(winwidget winwid, unsigned int state, KeySym keysy
 			feh_thumbnail_select_next(winwid, random() % (filelist_len - 1));
 		else
 			slideshow_change_image(winwid, SLIDE_RAND, 1);
+	}
+	else if (feh_is_kp(EVENT_jump_index, state, keysym, button)) {
+		if (opt.slideshow) {
+			winwid->jump_entry = 1;
+			winwid->jump_buf[0] = '\0';
+			winwidget_render_image(winwid, 0, 0);
+		}
 	}
 	else if (feh_is_kp(EVENT_toggle_caption, state, keysym, button)) {
 		if (opt.caption_path && path_is_url(FEH_FILE(winwid->file->data)->filename)) {

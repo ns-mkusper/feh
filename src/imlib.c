@@ -1141,6 +1141,33 @@ void feh_draw_errstr(winwidget w)
 	gib_imlib_free_image_and_decache(im);
 }
 
+void feh_draw_jump_entry(winwidget w)
+{
+	Imlib_Font fn = NULL;
+	int tw = 0, th = 0;
+	Imlib_Image im = NULL;
+	char buf[64];
+
+	fn = feh_load_font(w);
+
+	snprintf(buf, sizeof(buf), "Jump to: %s_ / %d", w->jump_buf, filelist_len);
+
+	gib_imlib_get_text_size(fn, buf, NULL, &tw, &th, IMLIB_TEXT_TO_RIGHT);
+
+	tw += 3;
+	th += 3;
+	im = imlib_create_image(tw, th);
+	if (!im)
+		eprintf("Couldn't create image. Out of memory?");
+
+	feh_imlib_image_fill_text_bg(im, tw, th);
+
+	gib_imlib_text_draw(im, fn, NULL, 2, 2, buf, IMLIB_TEXT_TO_RIGHT, 0, 0, 0, 255);
+	gib_imlib_text_draw(im, fn, NULL, 1, 1, buf, IMLIB_TEXT_TO_RIGHT, 255, 255, 255, 255);
+	gib_imlib_render_image_on_drawable(w->bg_pmap, im, (w->w - tw) / 2, (w->h - th) / 2, 1, 1, 0);
+	gib_imlib_free_image_and_decache(im);
+}
+
 void feh_draw_filename(winwidget w)
 {
 	static Imlib_Font fn = NULL;
